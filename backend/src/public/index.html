@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus Marketplace</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #222; }
+    header { background: #1a1a2e; color: white; padding: 16px 24px; display: flex; align-items: center; gap: 24px; }
+    header h1 { font-size: 1.3rem; }
+    nav button { background: transparent; border: 1px solid rgba(255,255,255,0.4); color: white; padding: 6px 16px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+    nav button.active { background: white; color: #1a1a2e; }
+    main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    h2 { margin-bottom: 16px; font-size: 1.1rem; }
+
+    /* Cards */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .card { background: white; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    .card img { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; margin-bottom: 10px; background: #eee; }
+    .card .name { font-weight: 600; margin-bottom: 4px; }
+    .card .desc { font-size: 0.85rem; color: #666; margin-bottom: 10px; min-height: 36px; }
+    .card .price { font-size: 1.1rem; color: #0a7c59; font-weight: 700; margin-bottom: 12px; }
+    .card button { width: 100%; padding: 8px; background: #1a1a2e; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    .card button:hover { background: #2d2d5e; }
+    .card button:disabled { background: #aaa; cursor: not-allowed; }
+
+    /* Forms */
+    .form-box { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 24px; }
+    .form-box h2 { margin-bottom: 16px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: #555; margin-bottom: 12px; }
+    input, select, textarea { padding: 8px 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; width: 100%; }
+    textarea { resize: vertical; min-height: 60px; }
+    .btn-primary { background: #1a1a2e; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; }
+    .btn-danger { background: #c0392b; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+    .btn-primary:hover { background: #2d2d5e; }
+    .btn-danger:hover { background: #a93226; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    th { background: #1a1a2e; color: white; padding: 10px 12px; text-align: left; font-size: 0.85rem; }
+    td { padding: 10px 12px; border-bottom: 1px solid #eee; font-size: 0.85rem; }
+    tr:last-child td { border-bottom: none; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; }
+    .badge.sold { background: #fde8e8; color: #c0392b; }
+    .badge.available { background: #e8f8f1; color: #0a7c59; }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: white; border-radius: 10px; padding: 28px; max-width: 400px; width: 90%; }
+    .modal h3 { margin-bottom: 12px; }
+    .coupon-value { font-family: monospace; background: #f0f0f0; padding: 12px; border-radius: 6px; word-break: break-all; font-size: 1rem; margin: 12px 0; }
+    .modal-close { margin-top: 16px; }
+
+    /* Token bar */
+    .token-bar { background: white; border-radius: 8px; padding: 14px 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 20px; display: flex; align-items: center; gap: 12px; }
+    .token-bar label { margin: 0; flex: 1; }
+    .token-bar input { margin: 0; }
+    .notice { font-size: 0.8rem; color: #888; margin-top: 4px; }
+    .msg { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 0.9rem; }
+    .msg.error { background: #fde8e8; color: #c0392b; }
+    .msg.success { background: #e8f8f1; color: #0a7c59; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Nexus Marketplace</h1>
+  <nav>
+    <button id="btn-customer" class="active" onclick="switchTab('customer')">Customer</button>
+    <button id="btn-admin" onclick="switchTab('admin')">Admin</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- CUSTOMER TAB -->
+  <div id="tab-customer" class="tab active">
+    <h2>Available Coupons</h2>
+    <div id="customer-grid" class="grid"></div>
+    <p id="customer-empty" style="display:none;color:#888;">No coupons available right now.</p>
+  </div>
+
+  <!-- ADMIN TAB -->
+  <div id="tab-admin" class="tab">
+
+    <div class="token-bar">
+      <label>
+        Admin Token
+        <input id="admin-token" type="password" placeholder="Enter admin bearer token" />
+      </label>
+      <button class="btn-primary" onclick="loadAdminProducts()">Load</button>
+    </div>
+
+    <div id="admin-msg"></div>
+
+    <div class="form-box">
+      <h2>Create Coupon</h2>
+      <div class="form-row">
+        <label>Name *<input id="f-name" type="text" placeholder="Amazon $100 Gift Card" /></label>
+        <label>Image URL *<input id="f-image" type="url" placeholder="https://example.com/img.png" /></label>
+      </div>
+      <label>Description<textarea id="f-desc" placeholder="Optional description"></textarea></label>
+      <div class="form-row">
+        <label>Cost Price *<input id="f-cost" type="number" min="0" step="0.01" placeholder="80.00" /></label>
+        <label>Margin % *<input id="f-margin" type="number" min="0" step="0.01" placeholder="25" /></label>
+      </div>
+      <div class="form-row">
+        <label>Value Type *
+          <select id="f-vtype">
+            <option value="STRING">STRING</option>
+            <option value="IMAGE">IMAGE</option>
+          </select>
+        </label>
+        <label>Coupon Value *<input id="f-value" type="text" placeholder="ABCD-1234 or image URL" /></label>
+      </div>
+      <button class="btn-primary" onclick="createCoupon()">Create Coupon</button>
+    </div>
+
+    <h2>All Coupons</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Cost</th>
+          <th>Margin %</th>
+          <th>Min Price</th>
+          <th>Status</th>
+          <th>Type</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="admin-tbody">
+        <tr><td colspan="7" style="color:#888;text-align:center;">Enter token and click Load</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+
+<!-- Purchase result modal -->
+<div id="modal" class="modal-overlay">
+  <div class="modal">
+    <h3>Purchase Successful!</h3>
+    <p>Here is your coupon value:</p>
+    <div id="modal-value" class="coupon-value"></div>
+    <p id="modal-price" style="color:#0a7c59;font-weight:600;"></p>
+    <button class="btn-primary modal-close" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<script>
+  function switchTab(tab) {
+    document.getElementById('tab-customer').classList.toggle('active', tab === 'customer');
+    document.getElementById('tab-admin').classList.toggle('active', tab === 'admin');
+    document.getElementById('btn-customer').classList.toggle('active', tab === 'customer');
+    document.getElementById('btn-admin').classList.toggle('active', tab === 'admin');
+    if (tab === 'customer') loadCustomerProducts();
+  }
+
+  function showMsg(id, text, type) {
+    const el = document.getElementById(id);
+    el.innerHTML = `<div class="msg ${type}">${text}</div>`;
+    setTimeout(() => el.innerHTML = '', 4000);
+  }
+
+  // ---- CUSTOMER ----
+  async function loadCustomerProducts() {
+    const res = await fetch('/api/customer/products');
+    const data = await res.json();
+    const grid = document.getElementById('customer-grid');
+    const empty = document.getElementById('customer-empty');
+    if (!data.length) { grid.innerHTML = ''; empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    grid.innerHTML = data.map(p => `
+      <div class="card">
+        <img src="${esc(p.image_url)}" alt="${esc(p.name)}" onerror="this.style.display='none'" />
+        <div class="name">${esc(p.name)}</div>
+        <div class="desc">${esc(p.description || '')}</div>
+        <div class="price">$${parseFloat(p.price).toFixed(2)}</div>
+        <button onclick="purchase('${esc(p.id)}', this)">Purchase</button>
+      </div>
+    `).join('');
+  }
+
+  async function purchase(id, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Processing...';
+    const res = await fetch(`/api/customer/products/${id}/purchase`, { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.message || 'Purchase failed');
+      btn.disabled = false;
+      btn.textContent = 'Purchase';
+      return;
+    }
+    document.getElementById('modal-value').textContent = data.value;
+    document.getElementById('modal-price').textContent = `Paid: $${parseFloat(data.final_price).toFixed(2)}`;
+    document.getElementById('modal').classList.add('open');
+    btn.textContent = 'Sold';
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    loadCustomerProducts();
+  }
+
+  // ---- ADMIN ----
+  function adminToken() { return document.getElementById('admin-token').value.trim(); }
+
+  async function loadAdminProducts() {
+    const res = await fetch('/api/admin/products', {
+      headers: { Authorization: `Bearer ${adminToken()}` }
+    });
+    if (res.status === 401) { showMsg('admin-msg', 'Invalid token', 'error'); return; }
+    const data = await res.json();
+    const tbody = document.getElementById('admin-tbody');
+    if (!data.length) { tbody.innerHTML = '<tr><td colspan="7" style="color:#888;text-align:center;">No coupons yet</td></tr>'; return; }
+    tbody.innerHTML = data.map(p => `
+      <tr>
+        <td><strong>${esc(p.name)}</strong><br><span style="color:#888;font-size:0.75rem;">${esc(p.id)}</span></td>
+        <td>$${p.cost_price.toFixed(2)}</td>
+        <td>${p.margin_percentage.toFixed(2)}%</td>
+        <td>$${p.minimum_sell_price.toFixed(2)}</td>
+        <td><span class="badge ${p.is_sold ? 'sold' : 'available'}">${p.is_sold ? 'Sold' : 'Available'}</span></td>
+        <td>${esc(p.value_type)}</td>
+        <td><button class="btn-danger" onclick="deleteCoupon('${esc(p.id)}')">Delete</button></td>
+      </tr>
+    `).join('');
+  }
+
+  async function createCoupon() {
+    const body = {
+      name: document.getElementById('f-name').value.trim(),
+      description: document.getElementById('f-desc').value.trim() || undefined,
+      image_url: document.getElementById('f-image').value.trim(),
+      cost_price: parseFloat(document.getElementById('f-cost').value),
+      margin_percentage: parseFloat(document.getElementById('f-margin').value),
+      value_type: document.getElementById('f-vtype').value,
+      value: document.getElementById('f-value').value.trim(),
+    };
+    const res = await fetch('/api/admin/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken()}` },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) { showMsg('admin-msg', data.message || 'Error creating coupon', 'error'); return; }
+    showMsg('admin-msg', `Coupon "${data.name}" created (min price: $${data.minimum_sell_price.toFixed(2)})`, 'success');
+    ['f-name','f-desc','f-image','f-cost','f-margin','f-value'].forEach(id => document.getElementById(id).value = '');
+    loadAdminProducts();
+  }
+
+  async function deleteCoupon(id) {
+    if (!confirm('Delete this coupon?')) return;
+    const res = await fetch(`/api/admin/products/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken()}` }
+    });
+    if (res.ok) { showMsg('admin-msg', 'Coupon deleted', 'success'); loadAdminProducts(); }
+    else { const d = await res.json(); showMsg('admin-msg', d.message || 'Delete failed', 'error'); }
+  }
+
+  function esc(str) {
+    return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Load customer products on start
+  loadCustomerProducts();
+</script>
+
+</body>
+</html>
